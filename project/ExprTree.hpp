@@ -23,7 +23,7 @@ enum class NodeType {
     Op
 };
 
-// Один шаг вычисления символьной производной (без картинок и графов)
+// один шаг вычисления символьной производной (без картинок и графов)
 struct DiffStepRecord {
     std::string rule;
     std::string before;

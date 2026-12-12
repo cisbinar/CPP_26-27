@@ -33,10 +33,10 @@ NodePtr Node::clone() const {
     copy->num = num;
     copy->var = var;
     copy->op = op;
-    if (left) {
+    if (left != nullptr) {
         copy->left = left->clone();
     }
-    if (right) {
+    if (right != nullptr) {
         copy->right = right->clone();
     }
     return copy;
@@ -67,7 +67,7 @@ void Node::print(std::ostream& os) const {
         return;
     }
 
-    if (op == OpType::Sin || op == OpType::Cos || op == OpType::Exp || op == OpType::Ln) {
+    if (op == OpType::Sin or op == OpType::Cos or op == OpType::Exp or op == OpType::Ln) {
         switch (op) {
             case OpType::Sin: os << "sin("; break;
             case OpType::Cos: os << "cos("; break;
@@ -75,29 +75,40 @@ void Node::print(std::ostream& os) const {
             case OpType::Ln:  os << "ln(";  break;
             default: break;
         }
-        if (right) {
+        if (right != nullptr) {
             right->print(os);
         }
         os << ")";
         return;
     }
 
-    if (op == OpType::Mul && left && left->type == NodeType::Num && left->num == -1.0 && right) {
-        bool needParen = (right->type == NodeType::Op) &&
+    if (op == OpType::Mul and left != nullptr and left->type == NodeType::Num and
+        left->num == -1.0 and right != nullptr) {
+        bool needParen = (right->type == NodeType::Op) and
                          (getOpPriority(right->op) < getOpPriority(OpType::Mul));
         os << "-";
-        if (needParen) os << "(";
+        if (needParen) {
+            os << "(";
+        }
         right->print(os);
-        if (needParen) os << ")";
+        if (needParen) {
+            os << ")";
+        }
         return;
     }
 
     int prio = getOpPriority(op);
-    bool leftParen = left && (left->type == NodeType::Op) &&
+    bool leftParen = (left != nullptr) and (left->type == NodeType::Op) and
                      (getOpPriority(left->op) < prio);
-    if (leftParen) os << "(";
-    if (left) left->print(os);
-    if (leftParen) os << ")";
+    if (leftParen) {
+        os << "(";
+    }
+    if (left != nullptr) {
+        left->print(os);
+    }
+    if (leftParen) {
+        os << ")";
+    }
 
     switch (op) {
         case OpType::Add: os << " + "; break;
@@ -108,27 +119,43 @@ void Node::print(std::ostream& os) const {
         default: break;
     }
 
-    bool rightParen = right && (right->type == NodeType::Op) &&
-                      (getOpPriority(right->op) < prio ||
-                       (getOpPriority(right->op) == prio &&
-                        (op == OpType::Sub || op == OpType::Div)));
-    if (rightParen) os << "(";
-    if (right) right->print(os);
-    if (rightParen) os << ")";
+    bool rightParen = (right != nullptr) and (right->type == NodeType::Op) and
+                      (getOpPriority(right->op) < prio or
+                       (getOpPriority(right->op) == prio and
+                        (op == OpType::Sub or op == OpType::Div)));
+    if (rightParen) {
+        os << "(";
+    }
+    if (right != nullptr) {
+        right->print(os);
+    }
+    if (rightParen) {
+        os << ")";
+    }
 }
 
 bool isSameTree(const Node* a, const Node* b) {
-    if (a == b) return true;
-    if (!a || !b || a->type != b->type) return false;
-    if (a->type == NodeType::Num) return a->num == b->num;
-    if (a->type == NodeType::Var) return a->var == b->var;
-    return a->op == b->op &&
-           isSameTree(a->left.get(), b->left.get()) &&
+    if (a == b) {
+        return true;
+    }
+    if (a == nullptr or b == nullptr or a->type != b->type) {
+        return false;
+    }
+    if (a->type == NodeType::Num) {
+        return a->num == b->num;
+    }
+    if (a->type == NodeType::Var) {
+        return a->var == b->var;
+    }
+    return a->op == b->op and
+           isSameTree(a->left.get(), b->left.get()) and
            isSameTree(a->right.get(), b->right.get());
 }
 
 std::string nodeToString(const Node* node) {
-    if (!node) return "";
+    if (node == nullptr) {
+        return "";
+    }
     std::ostringstream oss;
     node->print(oss);
     return oss.str();
@@ -137,21 +164,25 @@ std::string nodeToString(const Node* node) {
 namespace {
 
 NodePtr foldOnce(NodePtr node, bool& changed) {
-    if (!node || node->type != NodeType::Op) return node;
-
-    if (node->op == OpType::Sin || node->op == OpType::Cos ||
-        node->op == OpType::Ln  || node->op == OpType::Exp) {
+    if (node == nullptr or node->type != NodeType::Op) {
         return node;
     }
 
-    if (!node->left || !node->right) return node;
+    if (node->op == OpType::Sin or node->op == OpType::Cos or
+        node->op == OpType::Ln  or node->op == OpType::Exp) {
+        return node;
+    }
 
-    if (node->op == OpType::Add && isSameTree(node->left.get(), node->right.get())) {
+    if (node->left == nullptr or node->right == nullptr) {
+        return node;
+    }
+
+    if (node->op == OpType::Add and isSameTree(node->left.get(), node->right.get())) {
         changed = true;
         return makeOp(OpType::Mul, makeNum(2.0), std::move(node->left));
     }
 
-    if (node->left->type == NodeType::Num && node->right->type == NodeType::Num) {
+    if (node->left->type == NodeType::Num and node->right->type == NodeType::Num) {
         double a = node->left->num;
         double b = node->right->num;
         double r = 0.0;
@@ -160,13 +191,19 @@ NodePtr foldOnce(NodePtr node, bool& changed) {
             case OpType::Sub: r = a - b; break;
             case OpType::Mul: r = a * b; break;
             case OpType::Div:
-                if (std::fabs(b) < 1e-12) return node;
+                if (std::fabs(b) < 1e-12) {
+                    return node;
+                }
                 r = a / b;
                 break;
             case OpType::Pow:
-                if (a < 0.0 && std::floor(b) != b) return node;
+                if (a < 0.0 and std::floor(b) != b) {
+                    return node;
+                }
                 r = std::pow(a, b);
-                if (!std::isfinite(r)) return node;
+                if (!std::isfinite(r)) {
+                    return node;
+                }
                 break;
             default:
                 return node;
@@ -175,60 +212,60 @@ NodePtr foldOnce(NodePtr node, bool& changed) {
         return makeNum(r);
     }
 
-    bool r0 = node->right->type == NodeType::Num && node->right->num == 0.0;
-    bool l0 = node->left->type  == NodeType::Num && node->left->num  == 0.0;
-    bool r1 = node->right->type == NodeType::Num && node->right->num == 1.0;
-    bool l1 = node->left->type  == NodeType::Num && node->left->num  == 1.0;
+    bool r0 = (node->right->type == NodeType::Num and node->right->num == 0.0);
+    bool l0 = (node->left->type  == NodeType::Num and node->left->num  == 0.0);
+    bool r1 = (node->right->type == NodeType::Num and node->right->num == 1.0);
+    bool l1 = (node->left->type  == NodeType::Num and node->left->num  == 1.0);
 
-    if (node->op == OpType::Add && (r0 || l0)) {
+    if (node->op == OpType::Add and (r0 or l0)) {
         changed = true;
         return r0 ? std::move(node->left) : std::move(node->right);
     }
 
-    if (node->op == OpType::Sub && r0) {
+    if (node->op == OpType::Sub and r0) {
         changed = true;
         return std::move(node->left);
     }
 
-    if (node->op == OpType::Sub && isSameTree(node->left.get(), node->right.get())) {
+    if (node->op == OpType::Sub and isSameTree(node->left.get(), node->right.get())) {
         changed = true;
         return makeNum(0.0);
     }
 
-    if (node->op == OpType::Mul && (r1 || l1)) {
+    if (node->op == OpType::Mul and (r1 or l1)) {
         changed = true;
         return r1 ? std::move(node->left) : std::move(node->right);
     }
 
-    if (node->op == OpType::Mul && (r0 || l0)) {
+    if (node->op == OpType::Mul and (r0 or l0)) {
         changed = true;
         return makeNum(0.0);
     }
 
-    if (node->op == OpType::Mul && node->left->type == NodeType::Num &&
-        node->right->type == NodeType::Op && node->right->op == OpType::Mul &&
-        node->right->left && node->right->left->type == NodeType::Num) {
+    if (node->op == OpType::Mul and node->left->type == NodeType::Num and
+        node->right->type == NodeType::Op and node->right->op == OpType::Mul and
+        node->right->left != nullptr and node->right->left->type == NodeType::Num) {
         changed = true;
         double combined = node->left->num * node->right->left->num;
         return makeOp(OpType::Mul, makeNum(combined), std::move(node->right->right));
     }
 
-    if (node->op == OpType::Div && r1) {
+    if (node->op == OpType::Div and r1) {
         changed = true;
         return std::move(node->left);
     }
 
-    if (node->op == OpType::Div && l0) {
+    if (node->op == OpType::Div and l0) {
         changed = true;
         return makeNum(0.0);
     }
 
-    if (node->op == OpType::Pow && r1) {
+    if (node->op == OpType::Pow and r1) {
         changed = true;
         return std::move(node->left);
     }
 
-    if (node->op == OpType::Pow && (r0 || l1)) {
+    if (node->op == OpType::Pow and (r0 or l1)) {
         changed = true;
         return makeNum(1.0);
     }
@@ -237,13 +274,17 @@ NodePtr foldOnce(NodePtr node, bool& changed) {
 }
 
 NodePtr foldPass(NodePtr node, bool& changed) {
-    if (!node) return nullptr;
-    if (node->type != NodeType::Op) return node;
+    if (node == nullptr) {
+        return nullptr;
+    }
+    if (node->type != NodeType::Op) {
+        return node;
+    }
 
-    if (node->left) {
+    if (node->left != nullptr) {
         node->left = foldPass(std::move(node->left), changed);
     }
-    if (node->right) {
+    if (node->right != nullptr) {
         node->right = foldPass(std::move(node->right), changed);
     }
 
@@ -253,7 +294,9 @@ NodePtr foldPass(NodePtr node, bool& changed) {
 } // namespace
 
 NodePtr simplifyTree(NodePtr root) {
-    if (!root) return nullptr;
+    if (root == nullptr) {
+        return nullptr;
+    }
 
     bool changed = true;
     while (changed) {
@@ -264,7 +307,9 @@ NodePtr simplifyTree(NodePtr root) {
 }
 
 NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) {
-    if (!node) return nullptr;
+    if (node == nullptr) {
+        return nullptr;
+    }
 
     std::string beforeStr = nodeToString(node);
     std::string ruleName;
@@ -300,8 +345,8 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                     ruleName = "(u * v)' = u' * v + u * v'";
                     auto dl = diffExprWithTrace(L, steps);
                     auto dr = diffExprWithTrace(R, steps);
-                    auto t1 = makeOp(OpType::Mul, std::move(dl), R ? R->clone() : nullptr);
-                    auto t2 = makeOp(OpType::Mul, std::move(dr), L ? L->clone() : nullptr);
+                    auto t1 = makeOp(OpType::Mul, std::move(dl), (R != nullptr) ? R->clone() : nullptr);
+                    auto t2 = makeOp(OpType::Mul, std::move(dr), (L != nullptr) ? L->clone() : nullptr);
                     raw = makeOp(OpType::Add, std::move(t1), std::move(t2));
                     break;
                 }
@@ -310,10 +355,11 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                     ruleName = "(u / v)' = (u' * v - u * v') / (v * v)";
                     auto dl = diffExprWithTrace(L, steps);
                     auto dr = diffExprWithTrace(R, steps);
-                    auto numLeft  = makeOp(OpType::Mul, std::move(dl), R ? R->clone() : nullptr);
-                    auto numRight = makeOp(OpType::Mul, std::move(dr), L ? L->clone() : nullptr);
+                    auto numLeft  = makeOp(OpType::Mul, std::move(dl), (R != nullptr) ? R->clone() : nullptr);
+                    auto numRight = makeOp(OpType::Mul, std::move(dr), (L != nullptr) ? L->clone() : nullptr);
                     auto num = makeOp(OpType::Sub, std::move(numLeft), std::move(numRight));
-                    auto den = makeOp(OpType::Mul, R ? R->clone() : nullptr, R ? R->clone() : nullptr);
+                    auto den = makeOp(OpType::Mul, (R != nullptr) ? R->clone() : nullptr,
+                                                  (R != nullptr) ? R->clone() : nullptr);
                     raw = makeOp(OpType::Div, std::move(num), std::move(den));
                     break;
                 }
@@ -322,7 +368,7 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                     ruleName = "(sin(u))' = cos(u) * u'";
                     auto dr = diffExprWithTrace(R, steps);
                     raw = makeOp(OpType::Mul,
-                                 makeOp(OpType::Cos, nullptr, R ? R->clone() : nullptr),
+                                 makeOp(OpType::Cos, nullptr, (R != nullptr) ? R->clone() : nullptr),
                                  std::move(dr));
                     break;
                 }
@@ -330,30 +376,31 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                 case OpType::Cos: {
                     ruleName = "(cos(u))' = -sin(u) * u'";
                     auto dr = diffExprWithTrace(R, steps);
-                    auto sinNode = makeOp(OpType::Sin, nullptr, R ? R->clone() : nullptr);
+                    auto sinNode = makeOp(OpType::Sin, nullptr, (R != nullptr) ? R->clone() : nullptr);
                     auto negSin = makeOp(OpType::Mul, makeNum(-1.0), std::move(sinNode));
                     raw = makeOp(OpType::Mul, std::move(negSin), std::move(dr));
                     break;
                 }
 
                 case OpType::Pow: {
-                    if (R && R->type == NodeType::Num) {
+                    if (R != nullptr and R->type == NodeType::Num) {
                         ruleName = "(u^n)' = n * u^(n-1) * u'";
                         double n = R->num;
                         auto du = diffExprWithTrace(L, steps);
-                        auto powNode = makeOp(OpType::Pow, L ? L->clone() : nullptr, makeNum(n - 1.0));
+                        auto powNode = makeOp(OpType::Pow, (L != nullptr) ? L->clone() : nullptr, makeNum(n - 1.0));
                         auto nPow = makeOp(OpType::Mul, makeNum(n), std::move(powNode));
                         raw = makeOp(OpType::Mul, std::move(nPow), std::move(du));
                     } else {
                         ruleName = "(u^v)' = u^v * (v' * ln(u) + v * u' / u)";
                         auto du = diffExprWithTrace(L, steps);
                         auto dv = diffExprWithTrace(R, steps);
-                        auto lnU = makeOp(OpType::Ln, nullptr, L ? L->clone() : nullptr);
+                        auto lnU = makeOp(OpType::Ln, nullptr, (L != nullptr) ? L->clone() : nullptr);
                         auto term1 = makeOp(OpType::Mul, std::move(dv), std::move(lnU));
-                        auto duOverU = makeOp(OpType::Div, std::move(du), L ? L->clone() : nullptr);
-                        auto term2 = makeOp(OpType::Mul, R ? R->clone() : nullptr, std::move(duOverU));
+                        auto duOverU = makeOp(OpType::Div, std::move(du), (L != nullptr) ? L->clone() : nullptr);
+                        auto term2 = makeOp(OpType::Mul, (R != nullptr) ? R->clone() : nullptr, std::move(duOverU));
                         auto sumTerms = makeOp(OpType::Add, std::move(term1), std::move(term2));
-                        auto powUV = makeOp(OpType::Pow, L ? L->clone() : nullptr, R ? R->clone() : nullptr);
+                        auto powUV = makeOp(OpType::Pow, (L != nullptr) ? L->clone() : nullptr,
+                                                          (R != nullptr) ? R->clone() : nullptr);
                         raw = makeOp(OpType::Mul, std::move(powUV), std::move(sumTerms));
                     }
                     break;
@@ -362,14 +409,14 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                 case OpType::Ln: {
                     ruleName = "(ln(u))' = u' / u";
                     auto dr = diffExprWithTrace(R, steps);
-                    raw = makeOp(OpType::Div, std::move(dr), R ? R->clone() : nullptr);
+                    raw = makeOp(OpType::Div, std::move(dr), (R != nullptr) ? R->clone() : nullptr);
                     break;
                 }
 
                 case OpType::Exp: {
                     ruleName = "(exp(u))' = exp(u) * u'";
                     auto dr = diffExprWithTrace(R, steps);
-                    auto expNode = makeOp(OpType::Exp, nullptr, R ? R->clone() : nullptr);
+                    auto expNode = makeOp(OpType::Exp, nullptr, (R != nullptr) ? R->clone() : nullptr);
                     raw = makeOp(OpType::Mul, std::move(expNode), std::move(dr));
                     break;
                 }
@@ -384,7 +431,9 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
             return nullptr;
     }
 
-    if (!raw) return nullptr;
+    if (raw == nullptr) {
+        return nullptr;
+    }
     NodePtr simplified = simplifyTree(std::move(raw));
     steps.push_back(DiffStepRecord{ruleName, beforeStr, nodeToString(simplified.get())});
     return simplified;

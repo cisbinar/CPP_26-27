@@ -21,25 +21,25 @@ int main() {
 
     std::vector<DiffStepRecord> steps;
     NodePtr symDeriv = parser.buildSymbolicDerivative(steps);
-    if (!symDeriv) {
+    if (symDeriv == nullptr) {
         std::cout << "Error: Failed to differentiate expression!" << std::endl;
         return 1;
     }
 
-    std::cout << "\n--- Process of differentiation ---" << std::endl;
+    std::cout << std::endl << "--- Process of differentiation ---" << std::endl;
     for (size_t i = 0; i < steps.size(); ++i) {
         std::cout << (i + 1) << ". [" << steps[i].rule << "] ("
                   << steps[i].before << ")' = " << steps[i].after << std::endl;
     }
 
-    std::cout << "\nFinal derivative: ";
+    std::cout << std::endl << "Final derivative: ";
     symDeriv->print(std::cout);
     std::cout << std::endl;
 
     double x0 = 0.0;
     int degree = 0;
-    std::cout << "\nEnter x_0 and degree:" << std::endl;
-    if (!(std::cin >> x0 >> degree) || degree < 0) {
+    std::cout << std::endl << "Enter x_0 and degree:" << std::endl;
+    if (!(std::cin >> x0 >> degree) or degree < 0) {
         std::cout << "Error: Invalid input format!" << std::endl;
         return 1;
     }

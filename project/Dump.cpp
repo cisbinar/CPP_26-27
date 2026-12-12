@@ -16,16 +16,16 @@ void LatexReport::open() {
     if (!out.is_open()) {
         return;
     }
-    out << "\\documentclass[a4paper,12pt]{article}\n"
-        << "\\usepackage[utf8]{inputenc}\n"
-        << "\\usepackage[T2A]{fontenc}\n"
-        << "\\usepackage[russian]{babel}\n"
-        << "\\usepackage{amsmath, amssymb}\n"
-        << "\\usepackage{pgfplots}\n"
-        << "\\pgfplotsset{compat=1.18}\n"
-        << "\\usepackage{geometry}\n"
-        << "\\geometry{top=1.5cm, bottom=1.5cm, left=1.5cm, right=1.5cm}\n\n"
-        << "\\begin{document}\n\n";
+    out << "\\documentclass[a4paper,12pt]{article}" << std::endl
+        << "\\usepackage[utf8]{inputenc}" << std::endl
+        << "\\usepackage[T2A]{fontenc}" << std::endl
+        << "\\usepackage[russian]{babel}" << std::endl
+        << "\\usepackage{amsmath, amssymb}" << std::endl
+        << "\\usepackage{pgfplots}" << std::endl
+        << "\\pgfplotsset{compat=1.18}" << std::endl
+        << "\\usepackage{geometry}" << std::endl
+        << "\\geometry{top=1.5cm, bottom=1.5cm, left=1.5cm, right=1.5cm}" << std::endl << std::endl
+        << "\\begin{document}" << std::endl << std::endl;
 }
 
 void LatexReport::writeFunction(std::string exprText) {
@@ -36,12 +36,13 @@ void LatexReport::writeFunction(std::string exprText) {
     if (!out.is_open()) {
         return;
     }
-    out << "\\section*{Исходная функция}\n\\[\n"
-        << exprText
-        << "\n\\]\n\n";
+    out << "\\section*{Исходная функция}" << std::endl
+        << "\\[" << std::endl
+        << exprText << std::endl
+        << "\\]" << std::endl << std::endl;
 }
 
-void LatexReport::writeDerivativeProcess(const std::vector<DiffStepRecord>& steps,
+void LatexReport::writeDerivativeProcess(std::vector<DiffStepRecord> steps,
                                          const Node* finalDeriv) {
     if (texPath_.empty()) {
         return;
@@ -51,32 +52,29 @@ void LatexReport::writeDerivativeProcess(const std::vector<DiffStepRecord>& step
         return;
     }
 
-    out << "\\section*{Процесс вычисления производной}\n";
+    out << "\\section*{Процесс вычисления производной}" << std::endl;
     for (size_t i = 0; i < steps.size(); ++i) {
-        out << "\\textbf{Шаг " << (i + 1) << " (" << steps[i].rule << "):}\n"
-            << "\\[\n(" << steps[i].before << ")' = " << steps[i].after << "\n\\]\n\n";
+        out << "\\textbf{Шаг " << (i + 1) << " (" << steps[i].rule << "):}" << std::endl
+            << "\\[(" << steps[i].before << ")' = " << steps[i].after << "\\]" << std::endl << std::endl;
     }
 
-    if (finalDeriv) {
+    if (finalDeriv != nullptr) {
         std::ostringstream oss;
         finalDeriv->print(oss);
-        out << "\\textbf{Итоговая производная:}\n\\[\n"
-            << oss.str()
-            << "\n\\]\n\n";
+        out << "\\textbf{Итоговая производная:}" << std::endl
+            << "\\[" << std::endl
+            << oss.str() << std::endl
+            << "\\]" << std::endl << std::endl;
     }
 }
 
-void LatexReport::writePlot(const ExpressionParser& parser, double x0) {
-    if (texPath_.empty() || !parser.isValid()) {
+void LatexReport::writePlot(ExpressionParser parser, double x0) {
+    if (texPath_.empty() or !parser.isValid()) {
         return;
     }
     std::ofstream out(texPath_, std::ios::app);
     if (!out.is_open()) {
         return;
-    }
-    std::string plotExpr = parser.toPgfPlot();
-    if (!plotExpr.empty()) {
-        out << "    \\addplot[blue, very thick] {" << plotExpr << "};\n";
     }
 
     double y0 = parser.eval(x0);
@@ -84,27 +82,33 @@ void LatexReport::writePlot(const ExpressionParser& parser, double x0) {
     double xmin = x0 - 3.0;
     double xmax = x0 + 3.0;
 
-    out << "\\section*{График касательной}\n"
-        << "\\begin{center}\n"
-        << "\\begin{tikzpicture}\n"
-        << "\\begin{axis}[\n"
-        << "    width = 15cm,\n"
-        << "    height = 10cm,\n"
-        << "    axis lines = middle,\n"
-        << "    xlabel = {$x$}, ylabel = {$y$},\n"
-        << "    domain = " << xmin << ":" << xmax << ", samples = 200, grid = both,\n"
-        << "    restrict y to domain = -30:30]\n";
+    out << "\\section*{График функции и касательной}" << std::endl
+        << "\\begin{center}" << std::endl
+        << "\\begin{tikzpicture}" << std::endl
+        << "\\begin{axis}[" << std::endl
+        << "    width = 15cm," << std::endl
+        << "    height = 10cm," << std::endl
+        << "    axis lines = middle," << std::endl
+        << "    xlabel = {$x$}, ylabel = {$y$}," << std::endl
+        << "    trig format = rad," << std::endl
+        << "    domain = " << xmin << ":" << xmax << ", samples = 200, grid = both," << std::endl
+        << "    restrict y to domain = -30:30]" << std::endl;
 
-    if (std::isfinite(y0) && std::isfinite(d0)) {
-        out << "    \\addplot[red, dashed, very thick, domain=" << xmin << ":" << xmax << "] "
-            << "{" << y0 << " + " << d0 << "*(x - (" << x0 << "))};\n"
-            << "    \\addplot[only marks, mark=*, mark size=3pt, red] coordinates {("
-            << x0 << ", " << y0 << ")};\n";
+    std::string plotExpr = parser.toPgfPlot();
+    if (!plotExpr.empty()) {
+        out << "    \\addplot[blue, very thick] {" << plotExpr << "};" << std::endl;
     }
 
-    out << "\\end{axis}\n"
-        << "\\end{tikzpicture}\n"
-        << "\\end{center}\n\n";
+    if (std::isfinite(y0) and std::isfinite(d0)) {
+        out << "    \\addplot[red, dashed, very thick, domain=" << xmin << ":" << xmax << "] "
+            << "{" << y0 << " + " << d0 << "*(x - (" << x0 << "))};" << std::endl
+            << "    \\addplot[only marks, mark=*, mark size=3pt, red] coordinates {("
+            << x0 << ", " << y0 << ")};" << std::endl;
+    }
+
+    out << "\\end{axis}" << std::endl
+        << "\\end{tikzpicture}" << std::endl
+        << "\\end{center}" << std::endl << std::endl;
 }
 
 void LatexReport::writeTaylor(double x0, int degree, double valAtX0, double derivAtX0) {
@@ -115,8 +119,8 @@ void LatexReport::writeTaylor(double x0, int degree, double valAtX0, double deri
     if (!out.is_open()) {
         return;
     }
-    out << "\\section*{Точка $x_0 = " << x0 << "$, степень $" << degree << "$}\n"
-        << "$f(x_0) = " << valAtX0 << "$, $f'(x_0) = " << derivAtX0 << "$\n\n";
+    out << "\\section*{Точка $x_0 = " << x0 << "$, степень $" << degree << "$}" << std::endl
+        << "$f(x_0) = " << valAtX0 << "$, $f'(x_0) = " << derivAtX0 << "$" << std::endl << std::endl;
 }
 
 void LatexReport::close() {
@@ -127,5 +131,5 @@ void LatexReport::close() {
     if (!out.is_open()) {
         return;
     }
-    out << "\\end{document}\n";
+    out << "\\end{document}" << std::endl;
 }

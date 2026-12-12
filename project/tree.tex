@@ -12,49 +12,31 @@
 
 \section*{Исходная функция}
 \[
-x0 + ln(sin(cos(x0)))
+x0 + sin(x0)
 \]
 
 \section*{Процесс вычисления производной}
 \textbf{Шаг 1 (производная x = 1):}
-\[
-(x)' = 1
-\]
+\[(x)' = 1\]
 
-\textbf{Шаг 2 ((cos(u))' = -sin(u) * u'):}
-\[
-(cos(x))' = -sin(x)
-\]
+\textbf{Шаг 2 ((sin(u))' = cos(u) * u'):}
+\[(sin(x))' = cos(x)\]
 
-\textbf{Шаг 3 ((sin(u))' = cos(u) * u'):}
-\[
-(sin(cos(x)))' = cos(cos(x)) * -sin(x)
-\]
+\textbf{Шаг 3 (производная x = 1):}
+\[(x)' = 1\]
 
-\textbf{Шаг 4 ((ln(u))' = u' / u):}
-\[
-(ln(sin(cos(x))))' = cos(cos(x)) * -sin(x) / sin(cos(x))
-\]
-
-\textbf{Шаг 5 (производная x = 1):}
-\[
-(x)' = 1
-\]
-
-\textbf{Шаг 6 ((u + v)' = u' + v'):}
-\[
-(x + ln(sin(cos(x))))' = 1 + cos(cos(x)) * -sin(x) / sin(cos(x))
-\]
+\textbf{Шаг 4 ((u + v)' = u' + v'):}
+\[(x + sin(x))' = 1 + cos(x)\]
 
 \textbf{Итоговая производная:}
 \[
-1 + cos(cos(x)) * -sin(x) / sin(cos(x))
+1 + cos(x)
 \]
 
-\section*{Точка $x_0 = 1$, степень $3$}
-$f(x_0) = 0.335237$, $f'(x_0) = -0.402824$
+\section*{Точка $x_0 = 3$, степень $3$}
+$f(x_0) = 3.14112$, $f'(x_0) = 0.0100075$
 
-\section*{График касательной}
+\section*{График функции и касательной}
 \begin{center}
 \begin{tikzpicture}
 \begin{axis}[
@@ -62,10 +44,11 @@ $f(x_0) = 0.335237$, $f'(x_0) = -0.402824$
     height = 10cm,
     axis lines = middle,
     xlabel = {$x$}, ylabel = {$y$},
-    domain = -2:4, samples = 200, grid = both,
+    domain = 0:6, samples = 200, grid = both,
     restrict y to domain = -30:30]
-    \addplot[red, dashed, very thick, domain=-2:4] {0.335237 + -0.402824*(x - (1))};
-    \addplot[only marks, mark=*, mark size=3pt, red] coordinates {(1, 0.335237)};
+    \addplot[blue, very thick] {(x) + (sin((x)))};
+    \addplot[red, dashed, very thick, domain=0:6] {3.14112 + 0.0100075*(x - (3))};
+    \addplot[only marks, mark=*, mark size=3pt, red] coordinates {(3, 3.14112)};
 \end{axis}
 \end{tikzpicture}
 \end{center}
