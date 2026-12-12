@@ -280,7 +280,141 @@ ParseNodeResult parseTreeExpr(const char* s) {
     return r;
 }
 
+std::string buildPgf(const char*& s, int parentPrio, bool& ok) {
+    s = skipSpaces(s);
+
+    if (*s == '+') {
+        ++s;
+        return buildPgf(s, parentPrio, ok);
+    }
+
+    if (*s == '-') {
+        ++s;
+        std::string inner = buildPgf(s, 3, ok);
+        if (!ok) return "";
+        return "(-1 * " + inner + ")";
+    }
+
+    if (*s == '(') {
+        ++s;
+        std::string inner = buildPgf(s, 0, ok);
+        if (!ok) return "";
+        s = skipSpaces(s);
+        if (*s != ')') {
+            ok = false;
+            return "";
+        }
+        ++s;
+        return "(" + inner + ")";
+    }
+
+    if (std::isdigit(static_cast<unsigned char>(*s))) {
+        char* end = nullptr;
+        double num = std::strtod(s, &end);
+        if (end == s) {
+            ok = false;
+            return "";
+        }
+        s = end;
+        return std::to_string(num);
+    }
+
+    if (std::isalpha(static_cast<unsigned char>(*s))) {
+        const char* start = s;
+        while (std::isalpha(static_cast<unsigned char>(*s))) {
+            ++s;
+        }
+        std::size_t len = static_cast<std::size_t>(s - start);
+
+        if (len == 1 and *start == 'x') {
+            if (*s == '0') ++s;
+            return "x";
+        }
+
+        std::string arg = buildPgf(s, 0, ok);
+        if (!ok) return "";
+
+        if (len == 3 and std::strncmp(start, "sin", 3) == 0) {
+            return "sin(" + arg + ")";
+        }
+        if (len == 3 and std::strncmp(start, "cos", 3) == 0) {
+            return "cos(" + arg + ")";
+        }
+        if (len == 3 and std::strncmp(start, "exp", 3) == 0) {
+            return "exp(" + arg + ")";
+        }
+        if (len == 2 and std::strncmp(start, "ln", 2) == 0) {
+            return "ln(" + arg + ")";
+        }
+
+        ok = false;
+        return "";
+    }
+
+    ok = false;
+    return "";
+}
+
+std::string buildPgfPower(const char*& s, bool& ok) {
+    std::string base = buildPgf(s, 4, ok);
+    if (!ok) return "";
+    s = skipSpaces(s);
+    if (*s == '^') {
+        ++s;
+        std::string pw = buildPgfPower(s, ok);
+        if (!ok) return "";
+        return "(" + base + ")^(" + pw + ")";
+    }
+    return base;
+}
+
+std::string buildPgfTerm(const char*& s, bool& ok) {
+    std::string acc = buildPgfPower(s, ok);
+    if (!ok) return "";
+    s = skipSpaces(s);
+    while (*s == '*' or *s == '/') {
+        char op = *s++;
+        std::string rhs = buildPgfPower(s, ok);
+        if (!ok) return "";
+        if (op == '*') {
+            acc = "(" + acc + ") * (" + rhs + ")";
+        } else {
+            acc = "(" + acc + ") / (" + rhs + ")";
+        }
+        s = skipSpaces(s);
+    }
+    return acc;
+}
+
+std::string buildPgfExpr(const char*& s, bool& ok) {
+    std::string acc = buildPgfTerm(s, ok);
+    if (!ok) return "";
+    s = skipSpaces(s);
+    while (*s == '+' or *s == '-') {
+        char op = *s++;
+        std::string rhs = buildPgfTerm(s, ok);
+        if (!ok) return "";
+        if (op == '+') {
+            acc = "(" + acc + ") + (" + rhs + ")";
+        } else {
+            acc = "(" + acc + ") - (" + rhs + ")";
+        }
+        s = skipSpaces(s);
+    }
+    return acc;
+}
+
 } // namespace
+
+std::string ExpressionParser::toPgfPlot() const {
+    if (!valid_) return "";
+    const char* p = expr_.c_str();
+    bool ok = true;
+    std::string res = buildPgfExpr(p, ok);
+    p = skipSpaces(p);
+    if (!ok or *p != '\0') return "";
+    return res;
+}
 
 ExpressionParser::ExpressionParser(std::string expr)
     : expr_(std::move(expr)), valid_(false) {

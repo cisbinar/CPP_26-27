@@ -74,6 +74,10 @@ void LatexReport::writePlot(const ExpressionParser& parser, double x0) {
     if (!out.is_open()) {
         return;
     }
+    std::string plotExpr = parser.toPgfPlot();
+    if (!plotExpr.empty()) {
+        out << "    \\addplot[blue, very thick] {" << plotExpr << "};\n";
+    }
 
     double y0 = parser.eval(x0);
     double d0 = parser.derivative(x0);

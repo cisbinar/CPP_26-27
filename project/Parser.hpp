@@ -9,6 +9,7 @@ class ExpressionParser {
 public:
     explicit ExpressionParser(std::string expr);
 
+    std::string toPgfPlot() const;
     double eval(double x) const;
     double derivative(double x) const;
     double taylorEval(double x0, int degree, double x) const;
