@@ -1,0 +1,42 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{geometry}
+\geometry{top=1.5cm, bottom=1.5cm, left=1.5cm, right=1.5cm}
+
+\begin{document}
+
+\section*{Исходная функция}
+\[
+x0 + ln(sin(cos(x0))) + cos(sin(x0))
+\]
+
+\section*{Производная}
+\[
+1 + cos(cos(x)) * -sin(x) / sin(cos(x)) + -sin(sin(x)) * cos(x)
+\]
+
+\section*{Точка $x_0 = 1$, степень $3$}
+$f(x_0) = 1.0016$, $f'(x_0) = -0.805687$
+
+\section*{График касательной}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+    width = 15cm,
+    height = 10cm,
+    axis lines = middle,
+    xlabel = {$x$}, ylabel = {$y$},
+    domain = -2:4, samples = 200, grid = both,
+    restrict y to domain = -30:30]
+    \addplot[red, dashed, very thick, domain=-2:4] {1.0016 + -0.805687*(x - (1))};
+    \addplot[only marks, mark=*, mark size=3pt, red] coordinates {(1, 1.0016)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\end{document}
