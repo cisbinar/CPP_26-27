@@ -24,7 +24,8 @@ void LatexReport::open() {
         << "\\usepackage{pgfplots}" << std::endl
         << "\\pgfplotsset{compat=1.18}" << std::endl
         << "\\usepackage{geometry}" << std::endl
-        << "\\geometry{top=1.5cm, bottom=1.5cm, left=1.5cm, right=1.5cm}" << std::endl << std::endl
+        << "\\geometry{top=1.5cm, bottom=1.5cm, left=1.5cm, right=1.5cm}" << std::endl
+        << "\\setlength{\\parindent}{0pt}" << std::endl << std::endl
         << "\\begin{document}" << std::endl << std::endl;
 }
 
