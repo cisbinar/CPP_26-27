@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-// вычисления по строке без дерева, а дерево строим только для пошаговой символьной производной
 class ExpressionParser {
 public:
     ExpressionParser(std::string expr);
