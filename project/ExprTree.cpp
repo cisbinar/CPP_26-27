@@ -4,6 +4,32 @@
 #include <sstream>
 #include <utility>
 
+namespace {
+
+bool isUnaryFunc(OpType op) {
+    switch (op) {
+        case OpType::Sin:
+        case OpType::Cos:
+        case OpType::Tg:
+        case OpType::Ctg:
+        case OpType::Arcsin:
+        case OpType::Arccos:
+        case OpType::Arctg:
+        case OpType::Arcctg:
+        case OpType::Sh:
+        case OpType::Ch:
+        case OpType::Th:
+        case OpType::Cth:
+        case OpType::Ln:
+        case OpType::Exp:
+            return true;
+        default:
+            return false;
+    }
+}
+
+}
+
 NodePtr makeNum(double value) {
     auto n = std::make_unique<Node>();
     n->type = NodeType::Num;
@@ -48,12 +74,8 @@ int getOpPriority(OpType op) {
         case OpType::Sub: return 1;
         case OpType::Mul:
         case OpType::Div: return 2;
-        case OpType::Sin:
-        case OpType::Cos: return 3;
         case OpType::Pow: return 4;
-        case OpType::Ln:
-        case OpType::Exp: return 5;
-        default:          return 0;
+        default:          return isUnaryFunc(op) ? 5 : 0;
     }
 }
 
@@ -67,12 +89,22 @@ void Node::print(std::ostream& os) const {
         return;
     }
 
-    if (op == OpType::Sin or op == OpType::Cos or op == OpType::Exp or op == OpType::Ln) {
+    if (isUnaryFunc(op)) {
         switch (op) {
-            case OpType::Sin: os << "sin("; break;
-            case OpType::Cos: os << "cos("; break;
-            case OpType::Exp: os << "exp("; break;
-            case OpType::Ln:  os << "ln(";  break;
+            case OpType::Sin:    os << "sin(";    break;
+            case OpType::Cos:    os << "cos(";    break;
+            case OpType::Tg:     os << "tg(";     break;
+            case OpType::Ctg:    os << "ctg(";    break;
+            case OpType::Arcsin: os << "arcsin("; break;
+            case OpType::Arccos: os << "arccos("; break;
+            case OpType::Arctg:  os << "arctg(";  break;
+            case OpType::Arcctg: os << "arcctg("; break;
+            case OpType::Sh:     os << "sh(";     break;
+            case OpType::Ch:     os << "ch(";     break;
+            case OpType::Th:     os << "th(";     break;
+            case OpType::Cth:    os << "cth(";    break;
+            case OpType::Exp:    os << "exp(";    break;
+            case OpType::Ln:     os << "ln(";     break;
             default: break;
         }
         if (right != nullptr) {
@@ -168,8 +200,7 @@ NodePtr foldOnce(NodePtr node, bool& changed) {
         return node;
     }
 
-    if (node->op == OpType::Sin or node->op == OpType::Cos or
-        node->op == OpType::Ln  or node->op == OpType::Exp) {
+    if (isUnaryFunc(node->op)) {
         return node;
     }
 
@@ -382,6 +413,102 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                     break;
                 }
 
+                case OpType::Tg: {
+                    ruleName = "(tg(u))' = u' / cos(u)^2";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto cosU = makeOp(OpType::Cos, nullptr, (R != nullptr) ? R->clone() : nullptr);
+                    auto den = makeOp(OpType::Pow, std::move(cosU), makeNum(2.0));
+                    raw = makeOp(OpType::Div, std::move(dr), std::move(den));
+                    break;
+                }
+
+                case OpType::Ctg: {
+                    ruleName = "(ctg(u))' = -u' / sin(u)^2";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto negDr = makeOp(OpType::Mul, makeNum(-1.0), std::move(dr));
+                    auto sinU = makeOp(OpType::Sin, nullptr, (R != nullptr) ? R->clone() : nullptr);
+                    auto den = makeOp(OpType::Pow, std::move(sinU), makeNum(2.0));
+                    raw = makeOp(OpType::Div, std::move(negDr), std::move(den));
+                    break;
+                }
+
+                case OpType::Arcsin: {
+                    ruleName = "(arcsin(u))' = u' / (1 - u^2)^0.5";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto u2 = makeOp(OpType::Pow, (R != nullptr) ? R->clone() : nullptr, makeNum(2.0));
+                    auto oneMinusU2 = makeOp(OpType::Sub, makeNum(1.0), std::move(u2));
+                    auto den = makeOp(OpType::Pow, std::move(oneMinusU2), makeNum(0.5));
+                    raw = makeOp(OpType::Div, std::move(dr), std::move(den));
+                    break;
+                }
+
+                case OpType::Arccos: {
+                    ruleName = "(arccos(u))' = -u' / (1 - u^2)^0.5";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto negDr = makeOp(OpType::Mul, makeNum(-1.0), std::move(dr));
+                    auto u2 = makeOp(OpType::Pow, (R != nullptr) ? R->clone() : nullptr, makeNum(2.0));
+                    auto oneMinusU2 = makeOp(OpType::Sub, makeNum(1.0), std::move(u2));
+                    auto den = makeOp(OpType::Pow, std::move(oneMinusU2), makeNum(0.5));
+                    raw = makeOp(OpType::Div, std::move(negDr), std::move(den));
+                    break;
+                }
+
+                case OpType::Arctg: {
+                    ruleName = "(arctg(u))' = u' / (1 + u^2)";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto u2 = makeOp(OpType::Pow, (R != nullptr) ? R->clone() : nullptr, makeNum(2.0));
+                    auto den = makeOp(OpType::Add, makeNum(1.0), std::move(u2));
+                    raw = makeOp(OpType::Div, std::move(dr), std::move(den));
+                    break;
+                }
+
+                case OpType::Arcctg: {
+                    ruleName = "(arcctg(u))' = -u' / (1 + u^2)";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto negDr = makeOp(OpType::Mul, makeNum(-1.0), std::move(dr));
+                    auto u2 = makeOp(OpType::Pow, (R != nullptr) ? R->clone() : nullptr, makeNum(2.0));
+                    auto den = makeOp(OpType::Add, makeNum(1.0), std::move(u2));
+                    raw = makeOp(OpType::Div, std::move(negDr), std::move(den));
+                    break;
+                }
+
+                case OpType::Sh: {
+                    ruleName = "(sh(u))' = ch(u) * u'";
+                    auto dr = diffExprWithTrace(R, steps);
+                    raw = makeOp(OpType::Mul,
+                                 makeOp(OpType::Ch, nullptr, (R != nullptr) ? R->clone() : nullptr),
+                                 std::move(dr));
+                    break;
+                }
+
+                case OpType::Ch: {
+                    ruleName = "(ch(u))' = sh(u) * u'";
+                    auto dr = diffExprWithTrace(R, steps);
+                    raw = makeOp(OpType::Mul,
+                                 makeOp(OpType::Sh, nullptr, (R != nullptr) ? R->clone() : nullptr),
+                                 std::move(dr));
+                    break;
+                }
+
+                case OpType::Th: {
+                    ruleName = "(th(u))' = u' / ch(u)^2";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto chU = makeOp(OpType::Ch, nullptr, (R != nullptr) ? R->clone() : nullptr);
+                    auto den = makeOp(OpType::Pow, std::move(chU), makeNum(2.0));
+                    raw = makeOp(OpType::Div, std::move(dr), std::move(den));
+                    break;
+                }
+
+                case OpType::Cth: {
+                    ruleName = "(cth(u))' = -u' / sh(u)^2";
+                    auto dr = diffExprWithTrace(R, steps);
+                    auto negDr = makeOp(OpType::Mul, makeNum(-1.0), std::move(dr));
+                    auto shU = makeOp(OpType::Sh, nullptr, (R != nullptr) ? R->clone() : nullptr);
+                    auto den = makeOp(OpType::Pow, std::move(shU), makeNum(2.0));
+                    raw = makeOp(OpType::Div, std::move(negDr), std::move(den));
+                    break;
+                }
+
                 case OpType::Pow: {
                     if (R != nullptr and R->type == NodeType::Num) {
                         ruleName = "(u^n)' = n * u^(n-1) * u'";
@@ -390,6 +517,13 @@ NodePtr diffExprWithTrace(const Node* node, std::vector<DiffStepRecord>& steps) 
                         auto powNode = makeOp(OpType::Pow, (L != nullptr) ? L->clone() : nullptr, makeNum(n - 1.0));
                         auto nPow = makeOp(OpType::Mul, makeNum(n), std::move(powNode));
                         raw = makeOp(OpType::Mul, std::move(nPow), std::move(du));
+                    } else if (L != nullptr and L->type == NodeType::Num) {
+                        ruleName = "(a^u)' = a^u * ln(a) * u'";
+                        auto du = diffExprWithTrace(R, steps);
+                        auto powAU = makeOp(OpType::Pow, L->clone(), (R != nullptr) ? R->clone() : nullptr);
+                        auto lnA = makeOp(OpType::Ln, nullptr, L->clone());
+                        auto aPowLn = makeOp(OpType::Mul, std::move(powAU), std::move(lnA));
+                        raw = makeOp(OpType::Mul, std::move(aPowLn), std::move(du));
                     } else {
                         ruleName = "(u^v)' = u^v * (v' * ln(u) + v * u' / u)";
                         auto du = diffExprWithTrace(L, steps);

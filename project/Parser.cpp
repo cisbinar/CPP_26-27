@@ -8,11 +8,17 @@
 
 namespace {
 
+constexpr double kHalfPi = 1.57079632679489661923;
+
 const char* skipSpaces(const char* s) {
     while (*s == ' ' or *s == '\t') {
         ++s;
     }
     return s;
+}
+
+bool matchName(const char* start, std::size_t len, const char* name) {
+    return len == std::strlen(name) and std::strncmp(start, name, len) == 0;
 }
 
 bool evalExpr(const char*& s, double x, double& out);
@@ -81,19 +87,76 @@ bool evalPrimary(const char*& s, double x, double& out) {
             return false;
         }
 
-        if (len == 3 and std::strncmp(start, "sin", 3) == 0) {
+        if (matchName(start, len, "sin")) {
             out = std::sin(arg);
             return true;
         }
-        if (len == 3 and std::strncmp(start, "cos", 3) == 0) {
+        if (matchName(start, len, "cos")) {
             out = std::cos(arg);
             return true;
         }
-        if (len == 3 and std::strncmp(start, "exp", 3) == 0) {
+        if (matchName(start, len, "tg")) {
+            if (std::fabs(std::cos(arg)) < 1e-12) {
+                return false;
+            }
+            out = std::tan(arg);
+            return true;
+        }
+        if (matchName(start, len, "ctg")) {
+            double sVal = std::sin(arg);
+            if (std::fabs(sVal) < 1e-12) {
+                return false;
+            }
+            out = std::cos(arg) / sVal;
+            return true;
+        }
+        if (matchName(start, len, "arcsin")) {
+            if (arg < -1.0 or arg > 1.0) {
+                return false;
+            }
+            out = std::asin(arg);
+            return true;
+        }
+        if (matchName(start, len, "arccos")) {
+            if (arg < -1.0 or arg > 1.0) {
+                return false;
+            }
+            out = std::acos(arg);
+            return true;
+        }
+        if (matchName(start, len, "arctg")) {
+            out = std::atan(arg);
+            return true;
+        }
+        if (matchName(start, len, "arcctg")) {
+            out = kHalfPi - std::atan(arg);
+            return true;
+        }
+        if (matchName(start, len, "sh")) {
+            out = std::sinh(arg);
+            return true;
+        }
+        if (matchName(start, len, "ch")) {
+            out = std::cosh(arg);
+            return true;
+        }
+        if (matchName(start, len, "th")) {
+            out = std::tanh(arg);
+            return true;
+        }
+        if (matchName(start, len, "cth")) {
+            double shVal = std::sinh(arg);
+            if (std::fabs(shVal) < 1e-12) {
+                return false;
+            }
+            out = std::cosh(arg) / shVal;
+            return true;
+        }
+        if (matchName(start, len, "exp")) {
             out = std::exp(arg);
             return true;
         }
-        if (len == 2 and std::strncmp(start, "ln", 2) == 0) {
+        if (matchName(start, len, "ln")) {
             if (arg <= 0.0) {
                 return false;
             }
@@ -241,18 +304,20 @@ std::string buildPgfPrimary(const char*& s, bool& ok) {
             return "";
         }
 
-        if (len == 3 and std::strncmp(start, "sin", 3) == 0) {
-            return "sin(" + arg + ")";
-        }
-        if (len == 3 and std::strncmp(start, "cos", 3) == 0) {
-            return "cos(" + arg + ")";
-        }
-        if (len == 3 and std::strncmp(start, "exp", 3) == 0) {
-            return "exp(" + arg + ")";
-        }
-        if (len == 2 and std::strncmp(start, "ln", 2) == 0) {
-            return "ln(" + arg + ")";
-        }
+        if (matchName(start, len, "sin"))    return "sin(" + arg + ")";
+        if (matchName(start, len, "cos"))    return "cos(" + arg + ")";
+        if (matchName(start, len, "tg"))     return "tan(" + arg + ")";
+        if (matchName(start, len, "ctg"))    return "(1 / tan(" + arg + "))";
+        if (matchName(start, len, "arcsin")) return "asin(" + arg + ")";
+        if (matchName(start, len, "arccos")) return "acos(" + arg + ")";
+        if (matchName(start, len, "arctg"))  return "atan(" + arg + ")";
+        if (matchName(start, len, "arcctg")) return "(1.57079632679 - atan(" + arg + "))";
+        if (matchName(start, len, "sh"))     return "sinh(" + arg + ")";
+        if (matchName(start, len, "ch"))     return "cosh(" + arg + ")";
+        if (matchName(start, len, "th"))     return "tanh(" + arg + ")";
+        if (matchName(start, len, "cth"))    return "(cosh(" + arg + ") / sinh(" + arg + "))";
+        if (matchName(start, len, "exp"))    return "exp(" + arg + ")";
+        if (matchName(start, len, "ln"))     return "ln(" + arg + ")";
 
         ok = false;
         return "";
@@ -378,18 +443,20 @@ ParseNodeResult parseTreePrimary(const char* s) {
         if (arg.node == nullptr) {
             return arg;
         }
-        if (len == 3 and std::strncmp(start, "sin", 3) == 0) {
-            return {makeOp(OpType::Sin, nullptr, std::move(arg.node)), arg.pos};
-        }
-        if (len == 3 and std::strncmp(start, "cos", 3) == 0) {
-            return {makeOp(OpType::Cos, nullptr, std::move(arg.node)), arg.pos};
-        }
-        if (len == 3 and std::strncmp(start, "exp", 3) == 0) {
-            return {makeOp(OpType::Exp, nullptr, std::move(arg.node)), arg.pos};
-        }
-        if (len == 2 and std::strncmp(start, "ln", 2) == 0) {
-            return {makeOp(OpType::Ln, nullptr, std::move(arg.node)), arg.pos};
-        }
+        if (matchName(start, len, "sin"))    return {makeOp(OpType::Sin,    nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "cos"))    return {makeOp(OpType::Cos,    nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "tg"))     return {makeOp(OpType::Tg,     nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "ctg"))    return {makeOp(OpType::Ctg,    nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "arcsin")) return {makeOp(OpType::Arcsin, nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "arccos")) return {makeOp(OpType::Arccos, nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "arctg"))  return {makeOp(OpType::Arctg,  nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "arcctg")) return {makeOp(OpType::Arcctg, nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "sh"))     return {makeOp(OpType::Sh,     nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "ch"))     return {makeOp(OpType::Ch,     nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "th"))     return {makeOp(OpType::Th,     nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "cth"))    return {makeOp(OpType::Cth,    nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "exp"))    return {makeOp(OpType::Exp,    nullptr, std::move(arg.node)), arg.pos};
+        if (matchName(start, len, "ln"))     return {makeOp(OpType::Ln,     nullptr, std::move(arg.node)), arg.pos};
         return {nullptr, arg.pos};
     }
     return {nullptr, s};
@@ -458,13 +525,13 @@ ExpressionParser::ExpressionParser(std::string expr)
         valid_ = false;
         return;
     }
-    const char* p = expr_.c_str();
-    double dummy = 0.0;
-    if (!evalExpr(p, 1.0, dummy)) {
+    // проверяем синтаксис через построение дерева, чтобы выражения вроде arcsin(2*x) не падали на x=1
+    ParseNodeResult parsed = parseTreeExpr(expr_.c_str());
+    if (parsed.node == nullptr) {
         valid_ = false;
         return;
     }
-    p = skipSpaces(p);
+    const char* p = skipSpaces(parsed.pos);
     valid_ = (*p == '\0');
 }
 

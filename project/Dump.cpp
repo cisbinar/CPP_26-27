@@ -45,6 +45,7 @@ void LatexReport::writeFunction(std::string exprText) {
 
 void LatexReport::writeDerivativeProcess(std::vector<DiffStepRecord> steps,
                                          const Node* finalDeriv) {
+    
     if (texPath_.empty()) {
         return;
     }
@@ -55,7 +56,13 @@ void LatexReport::writeDerivativeProcess(std::vector<DiffStepRecord> steps,
 
     out << "\\section*{Процесс вычисления производной}" << std::endl;
     for (size_t i = 0; i < steps.size(); ++i) {
-        out << "\\textbf{Шаг " << (i + 1) << " (" << steps[i].rule << "):}" << std::endl
+        out << "\\textbf{Шаг " << (i + 1) << " (";
+        if (!steps[i].rule.empty() and steps[i].rule[0] == '(') {
+            out << "$" << steps[i].rule << "$";
+        } else {
+            out << steps[i].rule;
+        }
+        out << "):}" << std::endl
             << "\\[(" << steps[i].before << ")' = " << steps[i].after << "\\]" << std::endl << std::endl;
     }
 
@@ -91,13 +98,29 @@ void LatexReport::writePlot(ExpressionParser parser, double x0) {
         << "    height = 10cm," << std::endl
         << "    axis lines = middle," << std::endl
         << "    xlabel = {$x$}, ylabel = {$y$}," << std::endl
-        << "    trig format = rad," << std::endl
-        << "    domain = " << xmin << ":" << xmax << ", samples = 200, grid = both," << std::endl
+        << "    xmin = " << xmin << ", xmax = " << xmax << ", grid = both," << std::endl
         << "    restrict y to domain = -30:30]" << std::endl;
 
-    std::string plotExpr = parser.toPgfPlot();
-    if (!plotExpr.empty()) {
-        out << "    \\addplot[blue, very thick] {" << plotExpr << "};" << std::endl;
+    const int samples = 300;
+    bool inSegment = false;
+    for (int i = 0; i <= samples; ++i) {
+        double x = xmin + (xmax - xmin) * i / samples;
+        double y = parser.eval(x);
+        bool ok = std::isfinite(y) and std::fabs(y) <= 30.0;
+
+        if (ok) {
+            if (!inSegment) {
+                out << "    \\addplot[blue, very thick, no marks] coordinates {";
+                inSegment = true;
+            }
+            out << "(" << x << ", " << y << ") ";
+        } else if (inSegment) {
+            out << "};" << std::endl;
+            inSegment = false;
+        }
+    }
+    if (inSegment) {
+        out << "};" << std::endl;
     }
 
     if (std::isfinite(y0) and std::isfinite(d0)) {

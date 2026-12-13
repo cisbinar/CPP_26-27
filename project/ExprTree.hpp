@@ -13,6 +13,16 @@ enum class OpType {
     Pow,
     Sin,
     Cos,
+    Tg,
+    Ctg,
+    Arcsin,
+    Arccos,
+    Arctg,
+    Arcctg,
+    Sh,
+    Ch,
+    Th,
+    Cth,
     Ln,
     Exp
 };
@@ -23,7 +33,6 @@ enum class NodeType {
     Op
 };
 
-// один шаг вычисления символьной производной (без картинок и графов)
 struct DiffStepRecord {
     std::string rule;
     std::string before;
