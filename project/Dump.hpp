@@ -17,6 +17,7 @@ public:
     virtual void writeTaylor(double x0, int degree, double valAtX0, double derivAtX0);
     virtual void close();
 
+
 private:
     std::string texPath_;
 };
